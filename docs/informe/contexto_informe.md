@@ -1,7 +1,7 @@
 # Parte práctica para el informe — «Inspecciones de Nivel 2 y gemelos digitales mediante RPAS»
 
 Residencia profesional · ITSUR · agosto–diciembre de 2026 · Autor: Rafael Castro Tinoco
-Corte de este documento: 2026-11-24 (pruebas de campo terminadas; pendiente: migración a ESP32-C3).
+Corte de este documento: 2026-11-30 (pruebas de campo terminadas; segunda estructura modelada en 3D; migración a ESP32-C3 realizada y probada en mesa; pendiente: su prueba de campo).
 
 ## 0. Cómo usar este documento (instrucciones para el asistente que ayuda a redactar)
 
@@ -32,6 +32,7 @@ Corte de este documento: 2026-11-24 (pruebas de campo terminadas; pendiente: mig
 | Prueba de campo | Plan y ejecución de la captura con el dron, sesión de la caja negra, precisión del GPS | Fases 4 y 5 · Figuras 4, 5 y 10 |
 | Procesamiento fotogramétrico | OpenDroneMap: dos corridas, problemas y ajustes, calidad obtenida | Fase 6 · Figuras 6–9 y 12 |
 | Gemelo digital | Fusión de datos, humectación, espesores sintéticos (VC, VR), volumen LOD1, mapa y visor 3D | Fase 7 · Figuras 10, 11 y 13 |
+| Segunda estructura: tanque elevado | Captura y modelo 3D de una estructura compacta, sin caja negra; comparación con la primera | Sección 4, «Prueba adicional» · Figuras 17–19 |
 | Resultados y discusión | Tabla de métricas, problemas y soluciones, limitaciones | Secciones 5, 6 y 7 |
 | Conclusiones de las pruebas y trabajo futuro | Lecciones aprendidas y migración a ESP32-C3 | Secciones 8 y 9 · Figura 14 |
 
@@ -200,6 +201,46 @@ Python en Windows (numpy, pandas, geopandas, rasterio, pyproj, laspy, scipy, tri
    caja negra a la altura a la que se cargó (~1.2 m) y puntos de espesor (Figura 13; comparación con la corrida 1
    en la Figura 12).
 
+### Prueba adicional — Modelo 3D de una segunda estructura: tanque elevado del ITSUR ✅ (2026-11-30, «estructura2»; Figuras 17–19)
+
+Objetivo: comprobar que el procesamiento fotogramétrico reconstruye bien la geometría de una estructura cuando la
+captura es adecuada. **Esta prueba es solo del modelo 3D: no se llevó la caja negra**, así que no hay lecturas de
+temperatura, humedad ni espesores sobre este modelo.
+
+- **Estructura:** tanque elevado de concreto del ITSUR: un depósito prismático sobre dos columnas, con el logotipo
+  del ITSUR y un mural (águila) pintados en sus caras.
+- **Captura** (DJI Mini 4K, 13:33–13:43 h): 27 fotos de 4000 × 3000 px con GPS. Se usaron **21 fotos del tanque**
+  (Figura 17): una **vuelta completa de 16 fotos a ~15 m sobre el punto de despegue y a 8–11 m del centro del tanque** (posiciones reconstruidas por ODM), 4 fotos
+  más a ~13 m y 1 foto cenital. Se excluyeron 6 fotos de prueba tomadas cerca del suelo, sin la estructura.
+- **Procesamiento:** OpenDroneMap 3.6.2 con los mismos ajustes de la corrida 2 de la primera estructura
+  (`--auto-boundary --feature-quality ultra --min-num-features 20000 --pc-quality high --mesh-size 400000
+  --mesh-octree-depth 12 --gltf`), **~20 min**, sin errores.
+
+| | Estructura 1 (edificio, corrida 2) | **Estructura 2 (tanque elevado)** |
+|---|---|---|
+| Fotos usadas / alineadas | 94 / 86 (91 %) | **21 / 20 (95 %)**; solo faltó la cenital |
+| Error de reproyección | 0.84 px | **0.44 px** |
+| Diferencia contra el GPS del dron | 1.53 m | **0.36 m** |
+| Puntos de amarre (OpenSfM) | 29 656 | 12 731 |
+| Nube densa | 3.4 millones de puntos | 0.77 millones de puntos |
+| Malla texturizada | 432 610 caras | **782 870 caras** (+ modelo `.glb` de 3.3 MB) |
+| Tiempo de procesamiento | 43 min | ~20 min |
+
+- **Resultado:** el modelo reproduce bien la forma del tanque (Figuras 18 y 19): **depósito de ~3.8 × 3.5 m en
+  planta y ~3 m de alto** (a 14.7–17.8 m sobre el punto de despegue), las **dos columnas** y las texturas reales
+  (logotipo, mural, manchas y escurrimientos), que se distinguen en las cuatro caras.
+- **Faltantes:** la **parte baja de las columnas y el suelo** (el modelo llega hasta ~11 m sobre el despegue),
+  porque todas las fotos se tomaron a 13–15 m de altura; y la parte superior del depósito, que es abierta y la malla
+  cierra con el color del cielo. Hay algunos puntos sueltos del cielo alrededor de la parte alta.
+- **Interpretación:** con menos de una cuarta parte de las fotos, la segunda estructura salió mejor que la primera
+  (más fotos alineadas, la mitad del error de reproyección y la geometría completa de la parte fotografiada). Influyen
+  tres factores: **la estructura es compacta y la vuelta la rodea completa a distancia constante**, sus **superficies
+  tienen textura** (pintura, logotipo, manchas) en lugar de muros blancos lisos, y las fotos se tomaron **a la altura
+  de la parte de interés**. Esto confirma que el límite de la primera prueba fue la captura, no el software ni la
+  computadora.
+- Las alturas se dan respecto al punto de despegue del dron (altitud del EXIF), no respecto a una referencia
+  topográfica.
+
 ### Fase 8 — Verificación y documentación (este informe)
 Métricas principales en la sección 5; evidencias en `docs/evidencias/` del repositorio.
 
@@ -222,6 +263,9 @@ Métricas principales en la sección 5; evidencias en `docs/evidencias/` del rep
 | Error de VC / VR con ruido ±0.05 mm | 14 % / 17 % |
 | Pruebas automáticas | 38 (caja negra) + 29 (gemelo), todas pasan |
 | Masa de la caja negra | no medida |
+| Estructura 2 (tanque): fotos alineadas | 20 de 21 |
+| Estructura 2: error de reproyección / diferencia con el GPS del dron | 0.44 px / 0.36 m |
+| Estructura 2: malla texturizada / dimensiones del depósito | 782 870 caras / ~3.8 × 3.5 × 3 m |
 
 ## 6. Problemas encontrados y soluciones
 
@@ -254,12 +298,21 @@ Métricas principales en la sección 5; evidencias en `docs/evidencias/` del rep
    monotónico permitieron corregir y verificar todo después.
 4. Procesar en una carpeta fuera de la sincronización de la nube (OneDrive) y conservar solo las salidas útiles.
 5. Mejorar los ajustes del procesamiento ayuda (de 76 a 86 fotos alineadas), pero no sustituye una buena captura.
+6. Con una vuelta completa a distancia constante y superficies con textura, 21 fotos bastaron para un modelo
+   correcto del tanque elevado (20 de 21 alineadas, 0.44 px); para incluir columnas y suelo hace falta otra vuelta
+   más baja.
 
 ## 9. Trabajo futuro
 
-- **Migración de la caja negra a ESP32-C3 Super Mini** con reloj de tiempo real DS3231 (pila de botón) y
-  adaptador microSD (Figura 14), manteniendo el mismo contrato de datos para que el gemelo siga funcionando.
+- **La migración de la caja negra a ESP32-C3 ya se realizó** (ver `migracion_esp32.md`, sección 9): ESP32-C3
+  Super Mini + RTC DS3231 + adaptador microSD, con el mismo GPS y DHT22, programa en MicroPython, los cuatro módulos
+  funcionando y un CSV compatible con el gemelo (verificado con 0 errores). También pasó las pruebas de mesa
+  (2026-11-30): 4394 filas en 73.2 min sin saltos ni huecos > 1.3 s, 5 cortes de energía de golpe sin filas
+  corruptas (vuelve a grabar sola en ~17 s) y cierre con el botón; verificador: 6 sesiones, 4689 filas, 0 errores.
+  Queda pendiente la prueba de campo con la nueva caja (fix del GPS al aire libre).
 - Nueva captura con órbita a −45° y pasada cenital; puntos de control con coordenadas conocidas.
+- Tanque elevado: completar el modelo con una vuelta baja (3–5 m) para las columnas y el suelo, y repetir la
+  captura con la caja negra para formar su gemelo digital con lecturas.
 - Carcasa impresa en 3D, LED de estado y botón de apagado.
 - Medidor de espesores real en lugar de datos sintéticos.
 
@@ -288,5 +341,8 @@ evidencias en `docs/evidencias/` (índice en `docs/evidencias/README.md`), guía
 | `Fig14_componentes_esp32_trabajo_futuro.jpeg` | Componentes para la migración: ESP32-C3 Super Mini, RTC DS3231 y adaptador microSD. |
 | `Fig15_mapa_pines_esp32c3.png` | Mapa de pines de la caja negra con ESP32-C3 Super Mini sobre la placa de expansión (actualizado el 2026-11-26). |
 | `Fig16_modulos_esp32_placa_expansion.jpeg` | Módulos de la caja negra con ESP32-C3: placa de expansión, DS3231, adaptador microSD, DHT22 y shield GPS. |
+| `Fig17_estructura2_fotos_tanque.jpg` | Las 21 fotos del tanque elevado del ITSUR usadas en OpenDroneMap: vuelta completa a ~15 m, cuatro fotos a ~13 m y una cenital. |
+| `Fig18_estructura2_nube_cuatro_vistas.png` | Nube densa del tanque elevado vista desde los cuatro lados y en planta (alturas sobre el punto de despegue). |
+| `Fig19_estructura2_modelo3d_texturizado.png` | Modelo 3D texturizado del tanque elevado: depósito, columnas, logotipo y mural reconstruidos. |
 
 Avance de la migración a ESP32-C3 (texto listo para el informe): `avance_esp32_informe.md`.

@@ -61,3 +61,18 @@ dron, salidas de OpenDroneMap, CSV de la caja negra y los HTML del gemelo) no se
 |---|---|
 | `01_esp32_m2_cuatro_modulos.txt` | Diagnóstico con DS3231, DHT22, GPS y microSD funcionando; ajuste del reloj; sesión 1003 (60 filas, 0 fallas del DHT22) y verificador con 0 errores. |
 | `sesiones_esp32/sesion_1003.csv`, `.json` | Primera sesión del ESP32 con los cuatro módulos (bajo techo, sin fix, hora del DS3231). |
+
+## 2026-11-30 — Migración a ESP32-C3: placa soldada (M2, M3) y pruebas de mesa (M4)
+
+| Archivo | Qué muestra |
+|---|---|
+| `01_esp32_m2_m3_todos_los_modulos.txt` | Los cuatro módulos respondiendo con la placa soldada; DS3231 ajustado; sesión 1004 (60 filas) verificada con 0 errores. |
+| `02_esp32_m4_pruebas_de_mesa.txt` | M4: verificador y análisis de las sesiones 1005 a 1010 (73.2 min continuos, 5 cortes de energía, cierre con BOOT; 4689 filas, 0 errores). |
+| `sesiones_esp32/sesion_1004.csv`, `.json` | Sesión de prueba de 60 filas antes de M4 (la 1003 está en `2026-11-26/`). |
+| `sesiones_esp32/sesion_1005` | Grabación continua de 4394 filas (13:04–14:17 h, hora local). |
+| `sesiones_esp32/sesion_1006` a `sesion_1009` | Sesiones interrumpidas por los cortes de energía provocados (metadatos sin cerrar, como se espera). |
+| `sesiones_esp32/sesion_1010` | Sesión cerrada con el botón BOOT (metadatos con hora de cierre). |
+| `sesiones_esp32/estado.json` | Contador de sesiones de la microSD (`ultima_sesion = 1010`). |
+| `03_estructura2_fotos_dron.jpg` | Miniaturas de las 21 fotos del tanque elevado del ITSUR (`estructura2`, DJI_0351–0371, 2026-11-30) usadas en ODM; se excluyeron 6 fotos de personas (DJI_0372–0377). |
+| `04_estructura2_nube_vistas.png` | Nube densa de ODM vista desde los cuatro lados y en planta: tanque de ~3.8 × 3.5 m y ~3 m de alto, a 14.7–17.8 m sobre el despegue, con las dos columnas visibles hasta ~11 m. |
+| `05_estructura2_visor3d.png` | Visor 3D (`gemelo/salidas/estructura2/modelo3d.html`) con la malla texturizada, sin datos de la caja negra. |

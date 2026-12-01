@@ -186,6 +186,7 @@ Se procesa en `C:\odm\<proyecto>\images\` (copia de las fotos), **fuera de OneDr
 - **Hecho cuando:** existe el ortomosaico georreferenciado y el modelo texturizado abre en un visor.
 - **Resultado (2026-11-24, `estructura1`):** ODM 3.6.2 alineó 76 de 94 fotos en un solo modelo (reproyección 0.96 px, diferencia con el GPS del dron 1.15 m); nube de 3.1 M puntos con las fachadas. La 1.ª corrida falló por memoria y se resolvió con `--auto-boundary --rerun-from odm_filterpoints` (14 min). Por las fotos a 0°, el ortomosaico (2 cm/px) y el DSM salen deformados y **no sirven como mapa**; el gemelo usa el satélite como fondo y la nube de puntos para la geometría.
   **Reproceso v2** (`C:\odm\estructura1_v2`, ~40 min): `--auto-boundary --feature-quality ultra --min-num-features 20000 --pc-quality high --mesh-size 400000 --mesh-octree-depth 12 --gltf` → **86 de 94 fotos**, reproyección 0.84 px, malla de 433 mil caras (antes 173 mil) y modelo `.glb` de 6.5 MB. Con las mismas fotos, más calidad en los ajustes mejora la cobertura de muros, no la azotea. El gemelo usa la v2 (`odm_proyecto: estructura1_v2` en `gemelo/config.yaml`).
+  **`estructura2` (2026-11-30, tanque elevado del ITSUR, sin caja negra):** 21 fotos (DJI_0351–0371: órbita a ~15 m de altura y 8–11 m del tanque, 4 más bajas y 1 cenital) con los ajustes de la v2 → **20 de 21 alineadas** (falta la cenital), reproyección 0.44 px, diferencia con el GPS del dron 0.36 m, malla de 783 mil caras, ~20 min. Sale bien el tanque (~3.8 × 3.5 × 3 m, con el logo y el mural) y la parte alta de las columnas; faltan el suelo y la parte baja de las columnas (fotos a ~15 m, casi horizontales). Visor solo del modelo: `gemelo/salidas/estructura2/modelo3d.html`; `gemelo/config.yaml` sigue en `estructura1`.
 
 ### Fase 7 — Gemelo digital (Python en Windows)
 Entorno: `python -m venv .venv` y `pip install numpy pandas geopandas shapely pyproj rasterio laspy scipy plotly folium pyyaml pytest`.
@@ -237,9 +238,14 @@ PC con pytest). La versión para la Pi (`caja-negra/`) se conserva.
 - **Placa de expansión** (*ESP32-C3 SuperMini Expansion Board*): cada GPIO tiene una tira S · VCC · GND; las tiras
   rojas dan **3.3 V** (VCC1 der., VCC2 izq.), nunca 5 V → microSD y GPS al pin 5V de la Super Mini. El módulo DHT22
   tiene los pines en orden GND · VCC · DAT. En la PC actual el ESP32 aparece en **COM3** (usar `-Puerto COM3`).
-- **Estado (2026-11-26):** M1 ✅; M2 ✅ (los cuatro módulos responden; DS3231 ajustado con `ajustar_rtc.ps1`);
-  M3 ✅ con los cuatro módulos: sesión 1003, 60 filas, 0 fallas del DHT22, 0 errores en el verificador. La placa
-  sigue en **modo mantenimiento**. Siguiente: comprobar que el DS3231 conserva la hora sin USB (pila) y M4.
+- **Estado (2026-11-30):** M1 ✅, M2 ✅ y M3 ✅ con la placa soldada y los 4 módulos (sesión 1003 del 26/11 y sesión 1004: 60 filas, hora
+  `rtc` confiable, 0 fallas del DHT22, 0 errores en el verificador). DS3231 ajustado a la UTC de la PC. La placa quedó
+  en **modo normal** (graba al energizarse) para la etapa M4. **No conectar mpremote mientras graba**: interrumpe
+  la sesión (Ctrl-C) y el watchdog reinicia la placa. Para leer los datos, sacar la microSD y leerla en la PC.
+  Los problemas de contacto de la placa sin soldar (microSD, DHT22, 3.3 V) se resolvieron al soldar.
+- **M4 ✅ (2026-11-30):** sesión 1005 continua (4394 filas, 73.2 min, intervalo 0.72–1.29 s), 5 cortes de golpe
+  (sesiones 1006–1009, sin filas corruptas, vuelve a grabar en ~17 s) y cierre con BOOT (sesión 1010);
+  `verificar_sesion.py`: 4689 filas, 0 errores. Evidencia en `docs/evidencias/2026-11-30/`. Siguiente: M5 (campo).
 
 ## 7. Contrato de datos (CSV de la caja negra)
 

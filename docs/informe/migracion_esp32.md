@@ -4,7 +4,7 @@ Bitácora técnica para el informe de residencia («Inspecciones de Nivel 2 y ge
 Se actualiza en cada etapa: decisiones y su justificación, conexiones, pruebas, problemas y resultados.
 Las cifras de la versión con Raspberry Pi están en `contexto_informe.md`.
 
-**Estado (2026-11-26):** M1 ✅ · M2 ✅ (los cuatro módulos responden) · M3 ✅ programa completo con los cuatro módulos · siguen M4 (pruebas de mesa) y M5 (campo). Inicio: 2026-11-24.
+**Estado (2026-11-30): migración realizada.** M1 ✅ · M2 ✅ (los cuatro módulos, con la placa soldada) · M3 ✅ (programa completo con todos los módulos, 0 errores). M4 ✅ (1 h continua, 5 cortes de energía y cierre con el botón: 0 errores). Pendiente: M5 (campo). Inicio: 2026-11-24.
 
 ## 1. Motivo de la migración
 
@@ -196,8 +196,13 @@ igual que los de la Pi.
 | 2026-11-24 | M2 | Recableado con microSD, GPS y DHT22 (reloj sin conectar: falta la pila): **microSD ✅** (tarjeta reconocida, 15 196 160 sectores = 7.78 GB) y **GPS ✅** (18 frases NMEA en 3 s). **DHT22 ❌**: su línea de datos se lee en 0 con pull-down (sin 3.3 V en el módulo o sin llegar a GPIO3) y en 1 con pull-up (sin corto a tierra). Evidencia: `docs/evidencias/2026-11-24/33_esp32_m2_sd_gps_dht.txt`. |
 | 2026-11-25 | M3 | **Programa completo escrito** (13 módulos, sección 6) y **153 pruebas en la PC** que pasan, incluida la simulación del bucle completo. Contrato de datos actualizado (`fuente_hora = rtc`) y verificador de sesiones de la Pi adaptado: sus 40 pruebas siguen pasando, así que las sesiones viejas siguen siendo válidas. |
 | 2026-11-25 | M3 | **Programa cargado al ESP32** y probado con la microSD y el GPS (DHT22 sin 3.3 V, DS3231 sin conectar, bajo techo): **60 filas en 59.2 s**; RAM libre de 171 KB al inicio a **142 KB** con el programa cargado y la microSD montada (141 KB al final); GPS: 118 frases válidas en 60 s; DHT22: 20 fallas de 20 (sin alimentación, como se esperaba). El **CSV generado por el ESP32 pasa el verificador de la caja con Pi: 60 filas válidas, 0 errores, 0 avisos**. Tras ajustar el inicio del ritmo de 1 s, la sesión 1002 grabó sus primeras filas en t = 0.35 s y 1.37 s. Evidencia: `docs/evidencias/2026-11-25/02_esp32_m3_programa_completo.txt` y `sesiones_esp32/sesion_1001.csv`. |
+| 2026-11-25 | M3 | El autor formateó la microSD (FAT32, 8 GB, etiqueta «ESP32MINI»). Se comprobó que la flash del ESP32 no se afectó: MicroPython 1.29.0 y los 14 archivos del programa seguían ahí, idénticos a los del repositorio (se recargaron con `cargar.ps1`). Como el contador de sesiones vive en la microSD, se creó `datos/estado.json` con `ultima_sesion = 1002` para que la numeración siga en la 1003 y no se repitan nombres. Diagnóstico: GPS ✅; microSD fuera de la placa; DHT22 y DS3231 aún sin alimentación. |
 | 2026-11-26 | M2 | Pines soldados y la Super Mini montada en la **placa de expansión** (*ESP32-C3 SuperMini Expansion Board*: una tira señal · VCC · GND por GPIO). Dos causas de las fallas anteriores: (1) el módulo del DHT22 tiene los pines en orden **GND · VCC · DAT**, no + · OUT · − como mostraba el mapa; (2) las tiras rojas de la placa de expansión dan **3.3 V** (VCC1 y VCC2), no 5 V, así que la microSD y el GPS se alimentan del pin 5V de la Super Mini. Mapa corregido (`docs/pines_esp32c3.svg`). Resultado: **los cuatro módulos responden** — DS3231 en 0x68 (EEPROM en 0x57), DHT22 24.9 °C / 56.6 %, GPS 15 frases NMEA en 3 s, microSD de 7.78 GB. El DS3231 había perdido la hora (OSF, año 2000); se ajustó con `ajustar_rtc.ps1` y avanza 5 s en 5 s. |
 | 2026-11-26 | M3 | Programa completo con **los cuatro módulos** (bajo techo, sin fix): sesión 1003, **60 filas en 59.7 s**, RAM libre 142 KB al final, 119 frases GPS válidas y 0 malas, **0 fallas del DHT22**, 0 errores del reloj; todas las filas con `fuente_hora = rtc`. El CSV copiado de la microSD pasa el verificador: **60 filas válidas, 0 errores**. Evidencia: `docs/evidencias/2026-11-26/01_esp32_m2_cuatro_modulos.txt` y `sesiones_esp32/sesion_1003.*`. |
+| 2026-11-30 | M2 ✅ | **Nueva comprobación de los cuatro módulos antes de M4** (placa soldada): DS3231 (0x68) y su EEPROM (0x57) en el bus I²C, DHT22 (17.2 °C, 67.0 %), GPS (31 frases NMEA en 3 s) y microSD (7.78 GB). El DS3231 había perdido la hora (OSF; marcaba el 27/11) aunque seguía contando; se ajustó con `scripts/ajustar_rtc.ps1` y quedó igual a la hora UTC de la PC al segundo. |
+| 2026-11-30 | M3 ✅ | Sesión de 60 filas con los cuatro módulos (`sesion_1004`): 60 filas en 59.7 s, hora del DS3231 confiable (`fuente_hora = rtc`, sin `HORA_NO_SINC`), temperatura y humedad en todas las filas, **0 fallas del DHT22**, 118 frases del GPS; RAM libre 143 KB. **Verificada con 0 errores y 0 avisos.** Evidencia: `docs/evidencias/2026-11-30/01_esp32_m2_m3_todos_los_modulos.txt` y `sesiones_esp32/sesion_1004.*`. |
+| 2026-11-30 | M4 ✅ | **Grabación continua** (`sesion_1005`, bajo techo): de 13:04:47 a 14:17:59 h (hora local), **4394 filas en 73.2 min**, consecutivo sin saltos, ninguna fila corrupta; intervalo entre filas de 0.72 a 1.29 s (media 1.000 s), sin huecos mayores a 1.5 s; DHT22 con lectura en todas las filas (antigüedad máxima 3.0 s, sin `DHT_ERROR` ni `DHT_VIEJO`), 17.0–17.7 °C y 58.5–67.0 %; hora del DS3231 en todas las filas. Sin fix bajo techo (`SIN_FIX` en todas las filas, como se esperaba). |
+| 2026-11-30 | M4 ✅ | **5 cortes de energía de golpe** (desconectando la alimentación) entre 14:18 y 14:22 h: cada corte dejó una sesión nueva (`sesion_1006` a `sesion_1009`, de 24 a 66 filas). Todos los CSV terminan en una fila completa y pasan el verificador: **0 filas corruptas**; la caja volvió a grabar sola tras cada corte (~17 s entre la última fila de una sesión y la primera de la siguiente, incluido el tiempo sin energía). **Cierre con el botón BOOT** (`sesion_1010`, 116 filas): el archivo de metadatos quedó cerrado con hora de cierre, 116 filas, 0 fallas del DHT22, 0 frases malas del GPS y 0 errores del reloj. **Verificador: 6 sesiones, 4689 filas, 0 errores**; los 5 avisos («sesión sin cerrar») corresponden exactamente a las 5 sesiones cortadas. Evidencia: `docs/evidencias/2026-11-30/02_esp32_m4_pruebas_de_mesa.txt` y `sesiones_esp32/sesion_1005` a `sesion_1010`. |
 
 ## 8. Problemas y soluciones
 
@@ -212,8 +217,38 @@ igual que los de la Pi.
 | Coordenadas con error de hasta ~0.5 m | MicroPython en el ESP32-C3 usa flotantes de precisión simple (24 bits de mantisa) | Convertir las coordenadas NMEA con enteros, en diezmillonésimas de grado |
 | Las pruebas detectaron una latitud de 21.426° en lugar de 20.1426° | Un factor 10 de más en la conversión de minutos a grados con enteros | Corregido antes de cargar al ESP32; las pruebas comparan contra los valores de la Pi |
 | El verificador de la Pi no se podía importar junto con el firmware | El bucle principal se llamaba `cajanegra.py`, igual que el paquete de la Pi | Se renombró a `bucle.py` |
+| Tras formatear la microSD y recablear, la tarjeta dejó de responder («no SD card»), aunque el día anterior funcionaba | Diagnóstico por eliminación (2026-11-25): la línea MISO quedaba fija en 0 aun con pull-up; sin el cable MISO, el GPIO5 respondía normal (el 0 lo imponía el adaptador). Se descartaron la presión de contacto (60 intentos presionando la placa), los rieles (VCC y GND directo a las filas de la placa), cables dañados (se cambiaron) y SCK/MOSI/CS cruzados (se probaron por software las 6 combinaciones). La tarjeta se revisó en la PC: sana, FAT32, con escritura y lectura correctas. Se sospechó daño del adaptador, pero la causa real fue el **contacto de la placa sin soldar** | **Resuelto al soldar los pines del ESP32 y alimentar la microSD con 5 V** (2026-11-26): el mismo adaptador y la misma tarjeta funcionaron |
 | Las dos primeras filas quedaban a solo 0.32 s | Crear la sesión en la microSD tarda ~0.8 s y el ritmo de 1 s contaba desde antes | El ritmo empieza al terminar de crear la sesión |
 
 ## 9. Resultados
 
-Pendiente (etapas M4 y M5).
+**La migración está realizada:** la caja negra funciona con el ESP32-C3, los cuatro módulos (GPS, DHT22, RTC DS3231
+y microSD) y el programa en MicroPython, y genera el mismo CSV que la versión con Raspberry Pi. Pasó las mismas
+pruebas de mesa que la caja con Pi (M4: más de 1 h continua, 5 cortes de energía y cierre con el botón, 0 errores).
+Queda pendiente la prueba de campo (M5), con fix del GPS al aire libre.
+
+En la grabación continua, el reloj interno del ESP32 se vuelve a leer del DS3231 cada 10 min; en la primera
+relectura (fila 600) la hora se ajustó 0.5 s, porque el DS3231 solo da segundos enteros. A diferencia de la Pi
+(huecos de hasta 8 s por la actualización automática del sistema), el ESP32 no tuvo ningún hueco mayor a 1.3 s.
+
+| Prueba | Resultado | Fecha |
+|---|---|---|
+| Identificación del chip y carga de MicroPython (M1) | ESP32-C3 rev. v0.4, 4 MB de flash; MicroPython 1.29.0; 171 KB de RAM libres | 2026-11-24 |
+| microSD (M2) | 200 filas con `flush()` + `os.sync()`: media 33.5 ms por fila, máximo 125.1 ms (~3 % del ciclo de 1 s); 0 filas perdidas | 2026-11-24 |
+| GPS (M2) | 82 frases NMEA válidas en 15 s, 0 con checksum malo | 2026-11-24 |
+| RTC DS3231 (M2) | Detectado en el bus I²C; ajustado a la UTC de la PC con diferencia de 0 s; avanza 5 s en 5 s | 2026-11-30 |
+| DHT22 (M2) | 17.2 °C y 67.0 %; 0 lecturas fallidas en la sesión de 60 s | 2026-11-30 |
+| Pruebas automáticas en la PC (M3) | 153 pruebas con pytest, incluida la simulación del bucle completo; todas pasan | 2026-11-25 |
+| Programa completo con los cuatro módulos (M3) | `sesion_1004`: 60 filas en 59.7 s; hora del DS3231 confiable (`rtc`); 0 fallas del DHT22; 118 frases del GPS; 143 KB de RAM libres | 2026-11-30 |
+| Compatibilidad con el gemelo (M3) | El CSV del ESP32 pasa el verificador de la caja con Pi: **60 filas válidas, 0 errores, 0 avisos** (sesiones 1001, 1003 y 1004) | 2026-11-25 a 2026-11-30 |
+| Grabación continua (M4) | `sesion_1005`: **4394 filas en 73.2 min**, consecutivo sin saltos, 0 filas corruptas; intervalo entre filas 0.72–1.29 s (media 1.000 s), ningún hueco > 1.5 s; DHT22 en todas las filas (antigüedad ≤ 3.0 s) | 2026-11-30 |
+| Cortes de energía (M4) | 5 cortes de golpe → sesiones 1006 a 1009: todas terminan en una fila completa, 0 filas corruptas; la caja vuelve a grabar sola en ~17 s | 2026-11-30 |
+| Cierre con el botón BOOT (M4) | `sesion_1010`: 116 filas, metadatos cerrados con hora de cierre; 0 fallas del DHT22, 0 frases malas del GPS, 0 errores del reloj | 2026-11-30 |
+| Verificador de sesiones (M4) | 6 sesiones, **4689 filas válidas, 0 errores**; 5 avisos de «sesión sin cerrar», uno por cada corte provocado | 2026-11-30 |
+| Prueba de campo con GPS y lectura en el gemelo (M5) | **Pendiente** | — |
+
+Problemas resueltos durante la migración (detalle en la sección 8): falta de contacto de la placa sin pines soldados
+(microSD, DHT22 y RTC sin respuesta, resuelto al soldar), orden real de los pines del DHT22 (GND · VCC · DAT) y
+alimentación de la microSD y el GPS con 5 V en la placa de expansión; pérdida de precisión de las coordenadas por los flotantes
+de precisión simple (resuelto con aritmética de enteros); un error de factor 10 en la conversión de coordenadas,
+detectado por las pruebas antes de cargar el programa.

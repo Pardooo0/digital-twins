@@ -1,9 +1,9 @@
-# Migración de la caja negra a ESP32-C3 (avance al 26 de noviembre de 2026)
+# Migración de la caja negra a ESP32-C3 (avance al 30 de noviembre de 2026)
 
 > **Para insertar en el informe.** Va dentro de la parte práctica, después de la validación con la Raspberry Pi
-> (o como el inicio del trabajo futuro, si el informe se entrega antes de las pruebas M4 y M5). Las figuras están en
+> (las pruebas de mesa M4 ya se hicieron; solo falta la prueba de campo M5). Las figuras están en
 > `figuras/`: Fig15 (mapa de pines) y Fig16 (fotografía de los módulos). Las cifras salen de la bitácora
-> `migracion_esp32.md` y de las evidencias en `docs/evidencias/2026-11-24`, `2026-11-25` y `2026-11-26`.
+> `migracion_esp32.md` y de las evidencias en `docs/evidencias/2026-11-24`, `2026-11-25`, `2026-11-26` y `2026-11-30`.
 > Ajusta la numeración de secciones, figuras y tablas a la del informe.
 
 ## Motivación
@@ -74,10 +74,21 @@ elección de la hora, el armado de las filas y el registro. Las decisiones princ
 | M3. Pruebas en la PC | 153 pruebas con pytest, incluida una simulación del bucle completo | Todas pasan; el CSV simulado tiene 0 errores en el verificador |
 | M3. Programa completo | Sesión 1003 con los cuatro módulos (bajo techo, sin fix) | 60 filas en 59.7 s; 142 KB de RAM libres; 119 frases GPS válidas y 0 incorrectas; 0 fallas del DHT22; 0 errores del reloj |
 | M3. Compatibilidad | Verificador de sesiones de la caja con Pi sobre el CSV copiado de la microSD | 60 filas válidas, 0 errores, 0 avisos |
+| M4. Registro continuo | Sesión 1005, bajo techo (13:04–14:17 h, hora local) | **4394 filas en 73.2 min**, consecutivo sin saltos, 0 filas corruptas; intervalo entre filas de 0.72 a 1.29 s (media 1.000 s); DHT22 con lectura en todas las filas (antigüedad ≤ 3 s) |
+| M4. Cortes de energía | 5 desconexiones de golpe (sesiones 1006 a 1009) | Todos los CSV terminan en una fila completa; 0 filas corruptas; la caja vuelve a grabar sola en ~17 s; el DS3231 conservó la hora en los 5 cortes (0 filas con `HORA_NO_SINC`) |
+| M4. Cierre con el botón | Botón BOOT presionado 1 s (sesión 1010) | Metadatos cerrados con hora de cierre y 116 filas; 0 fallas del DHT22, del GPS y del reloj |
+| M4. Verificador | `verificar_sesion.py` sobre las sesiones 1005 a 1010 | **4689 filas válidas, 0 errores**; 5 avisos de «sesión sin cerrar», uno por cada corte provocado |
 
 Con estos resultados, el ESP32-C3 genera el mismo CSV que la Raspberry Pi y el gemelo digital puede leerlo sin
 cambios. Sin fix, todas las filas quedaron con la hora del reloj (`fuente_hora = rtc`) y solo la bandera
 `SIN_FIX`. En la versión con Pi, en cambio, esa situación producía horas no confiables.
+
+En las pruebas de mesa (M4) la caja con ESP32-C3 cumplió los mismos criterios que la versión con Raspberry Pi
+(1 h continua y 5 cortes de energía sin filas corruptas, 0 errores en el verificador) y además mejoró dos puntos:
+no tuvo ningún hueco mayor a 1.3 s entre filas (la Pi llegó a tener huecos de hasta 8 s por las actualizaciones
+automáticas del sistema operativo) y, gracias al DS3231, todas las sesiones empezaron con hora confiable aun
+después de cada corte. El reloj interno del ESP32 se corrige con el DS3231 cada 10 min; en la primera corrección
+la hora se ajustó 0.5 s, porque el DS3231 solo entrega segundos enteros.
 
 ## Problemas encontrados y soluciones
 
@@ -92,8 +103,7 @@ cambios. Sin fix, todas las filas quedaron con la hora del reloj (`fuente_hora =
 
 ## Trabajo pendiente
 
-- **M4, pruebas de mesa:** 1 h de registro continuo y 5 cortes de energía, verificados con `verificar_sesion.py`.
-- Comprobar que el DS3231 conserva la hora sin alimentación externa (pila de respaldo).
+- Comprobar que el DS3231 conserva la hora en apagados largos (horas o días); en los cortes de M4 (15–30 s) la conservó.
 - Medir el consumo y la masa de la caja con ESP32-C3 y compararlos con la versión con Raspberry Pi.
 - **M5, campo:** nueva captura fotográfica con la caja a bordo del dron (plan en `docs/plan_captura_dron_esp32.md`)
   y procesamiento de la sesión en el gemelo digital.
