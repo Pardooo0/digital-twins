@@ -86,6 +86,18 @@ def suelo_del_recorrido(xyz, camino_xy, radio_m=1.5, paso_m=0.25):
     return float(np.median(z[(z >= bordes[i]) & (z <= bordes[i + 1])]))
 
 
+def suelo_proyecto(cfg, xyz, camino_xy):
+    """Altura del suelo: `suelo_m` de la configuración si se dio; si no, la medida junto al camino.
+
+    Sirve para estructuras elevadas (p. ej. un tanque sobre columnas): la caja pasa por debajo y, si las
+    fotos no ven el suelo, la nube junto al camino es la propia estructura. Ahí se da `suelo_m`, p. ej. la
+    altitud del punto de despegue del dron (XMP de DJI: AbsoluteAltitude − RelativeAltitude).
+    """
+    if cfg.get("suelo_m") is not None:
+        return float(cfg["suelo_m"])
+    return suelo_del_recorrido(xyz, camino_xy)
+
+
 def orientacion_camino(camino_xy, paso_m=0.5):
     """Ángulo (grados, 0–90) de los lados de la estructura: dirección dominante del camino de la caja negra."""
     p = np.asarray(camino_xy, dtype=float)
@@ -177,11 +189,17 @@ def main(argv=None):
     f = f[f["valida_posicion"]]
     camino = f[["x_m", "y_m"]].to_numpy()
     xyz = leer(cfg["ruta_nube"])
-    suelo = suelo_del_recorrido(xyz, camino)
+    suelo = suelo_proyecto(cfg, xyz, camino)
+    salida = Path(cfg["carpeta_salidas"]) / "volumen_lod1.json"
+    origen_suelo = "fijo, de config" if cfg.get("suelo_m") is not None else "junto al camino de la caja negra"
+    if not cfg.get("volumen_lod1", True):
+        salida.unlink(missing_ok=True)  # el mapa y el visor dibujan el volumen solo si existe este archivo
+        print(f"Puntos en la nube: {len(xyz):,}   suelo ({origen_suelo}): {suelo:.2f} m")
+        print("Volumen LOD1 desactivado (volumen_lod1: false): no se escribe volumen_lod1.json")
+        return
     vol = volumen_lod1(xyz, camino, suelo)
     lon, lat = Transformer.from_crs(f["crs"].iloc[0], "EPSG:4326", always_xy=True).transform(
         vol["esquinas"][:, 0], vol["esquinas"][:, 1])
-    salida = Path(cfg["carpeta_salidas"]) / "volumen_lod1.json"
     datos = {"crs": f["crs"].iloc[0], "suelo_m": round(suelo, 2),
              "esquinas_utm": np.round(vol["esquinas"], 2).tolist(),
              "esquinas_lat_lon": [[round(a, 7), round(b, 7)] for a, b in zip(lat, lon)],
@@ -189,7 +207,7 @@ def main(argv=None):
              "metodo": "orientación del camino de la caja negra; muros = picos exteriores de la nube entre "
                        "1.5 y 6 m sobre el suelo; altura = percentil 90 de la nube dentro de la planta"}
     salida.write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Puntos en la nube: {len(xyz):,}   suelo (junto al camino de la caja negra): {suelo:.2f} m")
+    print(f"Puntos en la nube: {len(xyz):,}   suelo ({origen_suelo}): {suelo:.2f} m")
     print(f"Volumen LOD1: {vol['largo_m']:.1f} m × {vol['ancho_m']:.1f} m en planta, altura {vol['altura_m']:.1f} m, "
           f"orientación {vol['angulo_grados']:.1f}°")
     print(f"Escrito: {salida}")

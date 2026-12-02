@@ -125,7 +125,7 @@ def main(argv=None):
         f = pd.read_csv(fusionadas, usecols=["x_m", "y_m"]).dropna()
         if len(f) >= 3:
             region = f[["x_m", "y_m"]].to_numpy()
-            suelo = nube.suelo_del_recorrido(nube_xyz, region)
+            suelo = nube.suelo_proyecto(cfg, nube_xyz, region)
     xyz = puntos_de_nube(nube_xyz, e["n_puntos"], rng, region, e["altura_min_m"], suelo, e["altura_max_m"])
 
     df = calcular_vc_vr(generar_campanas(xyz, e, rng), e["dt_anios"], e["t_req_mm"])

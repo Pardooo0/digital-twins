@@ -27,7 +27,7 @@ def nube_recortada(cfg, camino_xy, rng):
     """(xyz, colores 'rgb(r,g,b)', suelo): nube de ODM recortada a la estructura y submuestreada."""
     v = cfg["visor3d"]
     xyz, rgb = nube.leer(cfg["ruta_nube"], con_color=True)
-    suelo = nube.suelo_del_recorrido(xyz, camino_xy)
+    suelo = nube.suelo_proyecto(cfg, xyz, camino_xy)
     ok = nube.recortar(xyz, camino_xy, v["margen_m"], suelo - v["bajo_suelo_m"], suelo + v["sobre_suelo_m"])
     idx = np.flatnonzero(ok)
     idx = rng.choice(idx, size=min(v["max_puntos"], len(idx)), replace=False)
@@ -103,7 +103,8 @@ def construir(cfg):
         for traza in trazas_volumen(np.array(vol["esquinas_utm"]) - origen[:2], vol["altura_m"],
                                     vol["suelo_m"] - origen[2], vol):
             figura.add_trace(traza)
-    z = suelo_local(xyz, xy) + ALTURA_CAJA_M
+    # Suelo fijo (estructura elevada, nube sin suelo): la caja va a ALTURA_CAJA_M sobre ese suelo.
+    z = (np.full(len(xy), suelo) if cfg.get("suelo_m") is not None else suelo_local(xyz, xy)) + ALTURA_CAJA_M
     hover = [f"{str(u)[11:19]} UTC<br>T {t:.1f} °C<br>HR {h:.1f} %"
              for u, t, h in zip(df["utc"], df["temp_c"], df["hr_pct"])]
     comun = dict(x=xy[:, 0] - origen[0], y=xy[:, 1] - origen[1], z=z - origen[2], mode="markers",

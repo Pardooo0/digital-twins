@@ -133,7 +133,7 @@ def construir(cfg):
         vr.add_to(m)
 
     folium.LayerControl(collapsed=False).add_to(m)
-    m.fit_bounds([[df["lat"].min(), df["lon"].min()], [df["lat"].max(), df["lon"].max()]], padding=(30, 30))
+    m.fit_bounds([[df["lat"].min(), df["lon"].min()], [df["lat"].max(), df["lon"].max()]], padding=(30, 30), max_zoom=21)  # el satélite llega al nivel 18: más cerca solo se ve borroso
     return m
 
 

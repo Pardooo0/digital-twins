@@ -1,7 +1,7 @@
 # Parte práctica para el informe — «Inspecciones de Nivel 2 y gemelos digitales mediante RPAS»
 
 Residencia profesional · ITSUR · agosto–diciembre de 2026 · Autor: Rafael Castro Tinoco
-Corte de este documento: 2026-11-30 (pruebas de campo terminadas; segunda estructura modelada en 3D; migración a ESP32-C3 realizada y probada en mesa; pendiente: su prueba de campo).
+Corte de este documento: 2026-12-02 (pruebas de campo terminadas; segunda estructura modelada en 3D; migración a ESP32-C3 realizada, probada en mesa y en campo; gemelo del tanque elevado con las lecturas de la caja con ESP32-C3).
 
 ## 0. Cómo usar este documento (instrucciones para el asistente que ayuda a redactar)
 
@@ -32,7 +32,7 @@ Corte de este documento: 2026-11-30 (pruebas de campo terminadas; segunda estruc
 | Prueba de campo | Plan y ejecución de la captura con el dron, sesión de la caja negra, precisión del GPS | Fases 4 y 5 · Figuras 4, 5 y 10 |
 | Procesamiento fotogramétrico | OpenDroneMap: dos corridas, problemas y ajustes, calidad obtenida | Fase 6 · Figuras 6–9 y 12 |
 | Gemelo digital | Fusión de datos, humectación, espesores sintéticos (VC, VR), volumen LOD1, mapa y visor 3D | Fase 7 · Figuras 10, 11 y 13 |
-| Segunda estructura: tanque elevado | Captura y modelo 3D de una estructura compacta, sin caja negra; comparación con la primera | Sección 4, «Prueba adicional» · Figuras 17–19 |
+| Segunda estructura: tanque elevado | Captura y modelo 3D de una estructura compacta; comparación con la primera; prueba de campo de la caja con ESP32-C3 y gemelo con sus lecturas | Sección 4, «Prueba adicional» · Figuras 17–21 |
 | Resultados y discusión | Tabla de métricas, problemas y soluciones, limitaciones | Secciones 5, 6 y 7 |
 | Conclusiones de las pruebas y trabajo futuro | Lecciones aprendidas y migración a ESP32-C3 | Secciones 8 y 9 · Figura 14 |
 
@@ -201,11 +201,11 @@ Python en Windows (numpy, pandas, geopandas, rasterio, pyproj, laspy, scipy, tri
    caja negra a la altura a la que se cargó (~1.2 m) y puntos de espesor (Figura 13; comparación con la corrida 1
    en la Figura 12).
 
-### Prueba adicional — Modelo 3D de una segunda estructura: tanque elevado del ITSUR ✅ (2026-11-30, «estructura2»; Figuras 17–19)
+### Prueba adicional — Segunda estructura: tanque elevado del ITSUR ✅ (modelo 3D 2026-11-30 y gemelo con la caja ESP32-C3 2026-12-02, «estructura2»; Figuras 17–21)
 
 Objetivo: comprobar que el procesamiento fotogramétrico reconstruye bien la geometría de una estructura cuando la
-captura es adecuada. **Esta prueba es solo del modelo 3D: no se llevó la caja negra**, así que no hay lecturas de
-temperatura, humedad ni espesores sobre este modelo.
+captura es adecuada. **La captura con el dron (2026-11-30) se hizo sin la caja negra**; el 2026-12-02 se recorrió el
+tanque con la caja con ESP32-C3 y sus lecturas se cargaron sobre este modelo (al final de esta sección).
 
 - **Estructura:** tanque elevado de concreto del ITSUR: un depósito prismático sobre dos columnas, con el logotipo
   del ITSUR y un mural (águila) pintados en sus caras.
@@ -241,6 +241,43 @@ temperatura, humedad ni espesores sobre este modelo.
 - Las alturas se dan respecto al punto de despegue del dron (altitud del EXIF), no respecto a una referencia
   topográfica.
 
+#### Gemelo del tanque con la caja negra ESP32-C3 (2026-12-02, sesión 1014; Figuras 20 y 21)
+
+Primera prueba de campo de la caja con ESP32-C3 (etapa M5 de la migración): la caja se llevó **en mano** alrededor
+y por debajo del tanque, sin vuelo del dron (el modelo 3D es el del 2026-11-30).
+
+- **Sesión `sesion_1014`:** 23:06:52–23:12:02 UTC (17:06–17:12 h, hora local), **310 filas en 5.1 min**, intervalo
+  entre filas de 0.74 a 1.25 s; verificador: **0 errores** (sesiones 1011–1014: 1909 filas, 0 errores).
+- **GPS:** **primer fix a los 39 s de encender**. No se compara con los ~4.5 min de la Pi: aquel fue un arranque en
+  frío y esta vez el GPS había estado encendido ~1 h antes (sesión 1013). 178 filas con posición válida (fix y
+  HDOP ≤ 5), HDOP mediana 1.3, 8 satélites (mediana); 27 filas con fix diferencial (SBAS). Se descartaron 126 filas
+  sin fix (38 del arranque y 88 de tramos en que se perdió la señal) y 6 con HDOP > 5.
+- **Hora:** las filas antes del fix y en los tramos sin señal llevan la hora del DS3231 (`fuente_hora = rtc`), sin
+  ninguna `HORA_NO_SINC`; las demás, la del GPS.
+- **Posición:** las lecturas quedaron a una mediana de 2.5 m del centro del modelo de ODM (95 % a ≤ 6.5 m); es
+  decir, el recorrido coincide con la ubicación del tanque en el modelo, que se georreferenció solo con el GPS del dron.
+- **Ambiente:** 24.8–27.0 °C (media 26.1 °C), HR 39.7–43.9 % (media 41.5 %); **0 % del tiempo húmedo** (ISO 9223).
+- **Gemelo:** el mismo código que con la primera estructura, con su propia configuración
+  (`gemelo/config_estructura2.yaml`) y dos opciones nuevas:
+  - **Suelo fijo** (`suelo_m: 1870.9`, la altitud del despegue del dron): la caja pasó por debajo del tanque y la
+    nube de ODM no tiene suelo (ningún punto por debajo de 6 m junto al recorrido), así que el método de la primera
+    estructura (medir el suelo en la nube junto al camino de la caja) daba la altura del propio tanque.
+  - **Sin volumen LOD1** (`volumen_lod1: false`): ese volumen describe un edificio de muros; el tanque está sobre
+    columnas.
+- **Espesores sintéticos:** 30 puntos sobre el depósito (de 14.1 a 17.6 m sobre el suelo); con ruido de ±0.05 mm,
+  error medio de VC 14 % y de VR 17 % (2.6 años), igual que en la primera estructura porque el cálculo usa la misma
+  semilla y los mismos parámetros (los espesores son sintéticos; solo cambia la ubicación de los puntos).
+- **Salidas** (`gemelo/salidas/estructura2/`): `mapa.html` (Figura 20), `visor3d.html` (Figura 21: malla
+  texturizada del tanque, lecturas de temperatura a 1.2 m sobre el suelo y puntos de espesor),
+  `lecturas_fusionadas.csv`, `humectacion_por_*.csv` y `espesores_*.csv`.
+- **Hallazgo — segundos intercalares del GPS:** durante los primeros 66 s con fix (filas 39 a 104), la hora del GPS
+  iba **2 s adelantada**; en la fila 105 retrocedió 2 s. Es el comportamiento conocido de los receptores u-blox
+  como el NEO-6M: hasta recibir de los satélites la diferencia entre la hora GPS y la UTC (segundos intercalares,
+  que se transmite cada 12.5 min) usan un valor de fábrica desactualizado. El gemelo no se afecta, porque las
+  duraciones se calculan con el reloj monotónico (`t_mono_s`); pero el programa ajusta el DS3231 con el primer fix,
+  así que el reloj quedó ~2 s adelantado.
+- **Limitaciones de esta prueba:** sesión corta (5 min), caja en mano y sin carcasa, y sin fotos nuevas del tanque.
+
 ### Fase 8 — Verificación y documentación (este informe)
 Métricas principales en la sección 5; evidencias en `docs/evidencias/` del repositorio.
 
@@ -261,11 +298,14 @@ Métricas principales en la sección 5; evidencias en `docs/evidencias/` del rep
 | Volumen LOD1 | 37.5 × 30.0 × 5.8 m |
 | Tiempo húmedo (ISO 9223, sesión) | 0.2 % |
 | Error de VC / VR con ruido ±0.05 mm | 14 % / 17 % |
-| Pruebas automáticas | 38 (caja negra) + 29 (gemelo), todas pasan |
+| Pruebas automáticas | 38 (caja negra) + 30 (gemelo), todas pasan |
 | Masa de la caja negra | no medida |
 | Estructura 2 (tanque): fotos alineadas | 20 de 21 |
 | Estructura 2: error de reproyección / diferencia con el GPS del dron | 0.44 px / 0.36 m |
 | Estructura 2: malla texturizada / dimensiones del depósito | 782 870 caras / ~3.8 × 3.5 × 3 m |
+| Estructura 2, caja ESP32-C3 (sesión 1014): lecturas / válidas para posición | 310 (5.1 min) / 178; 0 errores |
+| Caja ESP32-C3: tiempo al primer fix / HDOP mediana | 39 s / 1.3 |
+| Estructura 2: distancia de las lecturas al centro del modelo | mediana 2.5 m, 95 % ≤ 6.5 m |
 
 ## 6. Problemas encontrados y soluciones
 
@@ -279,6 +319,8 @@ Métricas principales en la sección 5; evidencias en `docs/evidencias/` del rep
 | Ortomosaico y DSM deformados | Todas las fotos a 0° (sin vista hacia abajo) | Usar satélite de fondo y la nube/malla para la geometría; repetir la captura con −45° y −90° |
 | Modelo 3D incompleto | Muros blancos lisos y fotos solo horizontales | Reproceso con más detalle (de 76 a 86 fotos) y volumen LOD1 para dar la forma |
 | Nube de puntos con datos sueltos que deformaban la escala | Puntos lejanos de cielo y horizonte | Medir el suelo junto al camino de la caja y recortar la nube |
+| Tanque elevado: el suelo medido en la nube salió a la altura del tanque | La caja pasó por debajo del tanque y la nube no tiene suelo (fotos a 13–15 m) | Suelo fijo en la configuración: altitud del despegue del dron (`suelo_m`) |
+| Hora del GPS 2 s adelantada en el primer minuto con fix (caja ESP32-C3) | El NEO-6M usa un valor de fábrica de los segundos intercalares hasta recibir el de los satélites (cada 12.5 min) | El gemelo usa el reloj monotónico para las duraciones; pendiente: no ajustar el DS3231 con el primer fix |
 
 ## 7. Limitaciones
 
@@ -301,6 +343,8 @@ Métricas principales en la sección 5; evidencias en `docs/evidencias/` del rep
 6. Con una vuelta completa a distancia constante y superficies con textura, 21 fotos bastaron para un modelo
    correcto del tanque elevado (20 de 21 alineadas, 0.44 px); para incluir columnas y suelo hace falta otra vuelta
    más baja.
+7. La hora del GPS no es confiable desde el primer fix: un receptor recién encendido puede dar la UTC con 1–3 s de
+   error hasta recibir los segundos intercalares. Grabar también un reloj monotónico permitió detectarlo.
 
 ## 9. Trabajo futuro
 
@@ -309,10 +353,12 @@ Métricas principales en la sección 5; evidencias en `docs/evidencias/` del rep
   funcionando y un CSV compatible con el gemelo (verificado con 0 errores). También pasó las pruebas de mesa
   (2026-11-30): 4394 filas en 73.2 min sin saltos ni huecos > 1.3 s, 5 cortes de energía de golpe sin filas
   corruptas (vuelve a grabar sola en ~17 s) y cierre con el botón; verificador: 6 sesiones, 4689 filas, 0 errores.
-  Queda pendiente la prueba de campo con la nueva caja (fix del GPS al aire libre).
+  En campo (2026-12-02, sesión 1014) tuvo fix a los 39 s y sus lecturas se cargaron sin problemas en el gemelo del
+  tanque elevado (ver «Prueba adicional»). Pendientes: medir o cambiar la pila del DS3231 (está puesta, pero el reloj perdió la hora en dos días sin energía) y esperar a que el GPS reciba los
+  segundos intercalares antes de ajustar el DS3231 con la hora del GPS.
 - Nueva captura con órbita a −45° y pasada cenital; puntos de control con coordenadas conocidas.
-- Tanque elevado: completar el modelo con una vuelta baja (3–5 m) para las columnas y el suelo, y repetir la
-  captura con la caja negra para formar su gemelo digital con lecturas.
+- Tanque elevado: completar el modelo con una vuelta baja (3–5 m) para las columnas y el suelo, y grabar una sesión
+  más larga con la caja (la de prueba duró 5 min).
 - Carcasa impresa en 3D, LED de estado y botón de apagado.
 - Medidor de espesores real en lugar de datos sintéticos.
 
@@ -344,5 +390,7 @@ evidencias en `docs/evidencias/` (índice en `docs/evidencias/README.md`), guía
 | `Fig17_estructura2_fotos_tanque.jpg` | Las 21 fotos del tanque elevado del ITSUR usadas en OpenDroneMap: vuelta completa a ~15 m, cuatro fotos a ~13 m y una cenital. |
 | `Fig18_estructura2_nube_cuatro_vistas.png` | Nube densa del tanque elevado vista desde los cuatro lados y en planta (alturas sobre el punto de despegue). |
 | `Fig19_estructura2_modelo3d_texturizado.png` | Modelo 3D texturizado del tanque elevado: depósito, columnas, logotipo y mural reconstruidos. |
+| `Fig20_estructura2_mapa_caja_esp32.png` | Mapa web del gemelo del tanque elevado: lecturas de temperatura de la caja con ESP32-C3 (sesión 1014) y puntos de espesor sintéticos sobre el satélite. |
+| `Fig21_estructura2_gemelo_3d.png` | Visor 3D del gemelo del tanque elevado: malla texturizada, lecturas de temperatura de la caja con ESP32-C3 a 1.2 m del suelo y puntos de espesor sintéticos coloreados por vida remanente. |
 
 Avance de la migración a ESP32-C3 (texto listo para el informe): `avance_esp32_informe.md`.

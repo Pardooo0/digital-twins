@@ -245,7 +245,12 @@ PC con pytest). La versión para la Pi (`caja-negra/`) se conserva.
   Los problemas de contacto de la placa sin soldar (microSD, DHT22, 3.3 V) se resolvieron al soldar.
 - **M4 ✅ (2026-11-30):** sesión 1005 continua (4394 filas, 73.2 min, intervalo 0.72–1.29 s), 5 cortes de golpe
   (sesiones 1006–1009, sin filas corruptas, vuelve a grabar en ~17 s) y cierre con BOOT (sesión 1010);
-  `verificar_sesion.py`: 4689 filas, 0 errores. Evidencia en `docs/evidencias/2026-11-30/`. Siguiente: M5 (campo).
+  `verificar_sesion.py`: 4689 filas, 0 errores. Evidencia en `docs/evidencias/2026-11-30/`.
+- **M5 ✅ (2026-12-02):** sesión 1014 en mano alrededor del tanque (`estructura2`): 310 filas, fix a los 39 s, 0 errores.
+  Gemelo con `gemelo/config_estructura2.yaml` (salidas en `gemelo/salidas/estructura2/`; `suelo_m` fijo = despegue del
+  dron porque la nube no tiene suelo, y `volumen_lod1: false`). Pendientes del reloj: la pila del DS3231 está puesta pero no lo respalda
+  (perdió la hora en 2 días: descargada o mal contacto; medirla, nueva ≈ 3 V) y el firmware ajusta el DS3231 con el primer fix, cuando el NEO-6M aún da la UTC 2 s
+  adelantada (segundos intercalares de fábrica; se corrigió solo en la fila 105).
 
 ## 7. Contrato de datos (CSV de la caja negra)
 

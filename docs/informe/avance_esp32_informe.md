@@ -1,9 +1,9 @@
-# Migración de la caja negra a ESP32-C3 (avance al 30 de noviembre de 2026)
+# Migración de la caja negra a ESP32-C3 (avance al 2 de diciembre de 2026)
 
 > **Para insertar en el informe.** Va dentro de la parte práctica, después de la validación con la Raspberry Pi
-> (las pruebas de mesa M4 ya se hicieron; solo falta la prueba de campo M5). Las figuras están en
-> `figuras/`: Fig15 (mapa de pines) y Fig16 (fotografía de los módulos). Las cifras salen de la bitácora
-> `migracion_esp32.md` y de las evidencias en `docs/evidencias/2026-11-24`, `2026-11-25`, `2026-11-26` y `2026-11-30`.
+> (ya se hicieron las pruebas de mesa M4 y la prueba de campo M5). Las figuras están en
+> `figuras/`: Fig15 (mapa de pines), Fig16 (fotografía de los módulos) y Fig20–21 (gemelo del tanque con la caja ESP32-C3). Las cifras salen de la bitácora
+> `migracion_esp32.md` y de las evidencias en `docs/evidencias/2026-11-24`, `2026-11-25`, `2026-11-26`, `2026-11-30` y `2026-12-02`.
 > Ajusta la numeración de secciones, figuras y tablas a la del informe.
 
 ## Motivación
@@ -78,6 +78,8 @@ elección de la hora, el armado de las filas y el registro. Las decisiones princ
 | M4. Cortes de energía | 5 desconexiones de golpe (sesiones 1006 a 1009) | Todos los CSV terminan en una fila completa; 0 filas corruptas; la caja vuelve a grabar sola en ~17 s; el DS3231 conservó la hora en los 5 cortes (0 filas con `HORA_NO_SINC`) |
 | M4. Cierre con el botón | Botón BOOT presionado 1 s (sesión 1010) | Metadatos cerrados con hora de cierre y 116 filas; 0 fallas del DHT22, del GPS y del reloj |
 | M4. Verificador | `verificar_sesion.py` sobre las sesiones 1005 a 1010 | **4689 filas válidas, 0 errores**; 5 avisos de «sesión sin cerrar», uno por cada corte provocado |
+| M5. Campo | Sesión 1014: caja en mano alrededor y por debajo del tanque elevado del ITSUR (5.1 min) | 310 filas; **primer fix a los 39 s**; 178 filas con posición válida (HDOP mediana 1.3, 8 satélites); verificador: **0 errores** |
+| M5. Gemelo | Sesión 1014 sobre el modelo 3D del tanque (`gemelo/config_estructura2.yaml`) | El gemelo leyó el CSV sin cambios en el contrato; lecturas a una mediana de 2.5 m del centro del modelo; mapa y visor 3D (Figuras 20 y 21) |
 
 Con estos resultados, el ESP32-C3 genera el mismo CSV que la Raspberry Pi y el gemelo digital puede leerlo sin
 cambios. Sin fix, todas las filas quedaron con la hora del reloj (`fuente_hora = rtc`) y solo la bandera
@@ -90,6 +92,12 @@ automáticas del sistema operativo) y, gracias al DS3231, todas las sesiones emp
 después de cada corte. El reloj interno del ESP32 se corrige con el DS3231 cada 10 min; en la primera corrección
 la hora se ajustó 0.5 s, porque el DS3231 solo entrega segundos enteros.
 
+En la prueba de campo (M5) la caja obtuvo fix a los 39 s y el gemelo digital procesó su sesión con el mismo código
+que las sesiones de la Pi. La prueba mostró un detalle de la hora del GPS: en el primer minuto con fix iba 2 s
+adelantada y luego retrocedió 2 s, porque el receptor NEO-6M usa un valor de fábrica de los segundos intercalares
+hasta recibir el de los satélites (cada 12.5 min). Como el programa ajusta el DS3231 con el primer fix, el reloj
+quedó ~2 s adelantado; el gemelo no se afecta porque calcula las duraciones con el reloj monotónico.
+
 ## Problemas encontrados y soluciones
 
 | Problema | Causa | Solución |
@@ -100,10 +108,13 @@ la hora se ajustó 0.5 s, porque el DS3231 solo entrega segundos enteros.
 | La microSD no respondía con la placa de expansión | Causa probable: las tiras VCC de la placa dan 3.3 V, insuficientes para el regulador del adaptador | Alimentar la microSD y el GPS desde el pin 5V |
 | Error de hasta ~0.5 m en las coordenadas | Flotantes de precisión simple en MicroPython | Conversión con enteros |
 | El DS3231 marcaba el año 2000 | Reloj nunca puesto en hora (bandera OSF) | Ajuste con la hora UTC de la PC; con fix, el programa lo ajusta con el GPS |
+| Hora del GPS 2 s adelantada en el primer minuto con fix | Valor de fábrica de los segundos intercalares en el NEO-6M | Pendiente: no ajustar el DS3231 con el primer fix (esperar ≥ 15 min de fix o exigir una diferencia > 3 s) |
 
 ## Trabajo pendiente
 
-- Comprobar que el DS3231 conserva la hora en apagados largos (horas o días); en los cortes de M4 (15–30 s) la conservó.
+- Medir o cambiar la pila del DS3231 (está puesta, pero no lo respalda): conservó la hora en los cortes de M4 (15–30 s), pero la perdió tras dos días sin energía
+  (2026-12-02); el programa lo detectó y marcó las filas con `HORA_NO_SINC`, y el reloj se volvió a ajustar.
 - Medir el consumo y la masa de la caja con ESP32-C3 y compararlos con la versión con Raspberry Pi.
-- **M5, campo:** nueva captura fotográfica con la caja a bordo del dron (plan en `docs/plan_captura_dron_esp32.md`)
-  y procesamiento de la sesión en el gemelo digital.
+- Firmware: no ajustar el DS3231 con la hora del GPS hasta que el receptor tenga los segundos intercalares.
+- Sesión de campo más larga y nueva captura fotográfica con la caja a bordo de un dron con capacidad de carga
+  (plan en `docs/plan_captura_dron_esp32.md`).

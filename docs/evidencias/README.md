@@ -76,3 +76,13 @@ dron, salidas de OpenDroneMap, CSV de la caja negra y los HTML del gemelo) no se
 | `03_estructura2_fotos_dron.jpg` | Miniaturas de las 21 fotos del tanque elevado del ITSUR (`estructura2`, DJI_0351–0371, 2026-11-30) usadas en ODM; se excluyeron 6 fotos de personas (DJI_0372–0377). |
 | `04_estructura2_nube_vistas.png` | Nube densa de ODM vista desde los cuatro lados y en planta: tanque de ~3.8 × 3.5 m y ~3 m de alto, a 14.7–17.8 m sobre el despegue, con las dos columnas visibles hasta ~11 m. |
 | `05_estructura2_visor3d.png` | Visor 3D (`gemelo/salidas/estructura2/modelo3d.html`) con la malla texturizada, sin datos de la caja negra. |
+
+## 2026-12-02 — ESP32-C3: reconexión tras dos días apagada, prueba de campo (M5) y gemelo del tanque
+
+| Archivo | Qué muestra |
+|---|---|
+| `errores_esp32_flash.txt` | Error que anotó la caja: la microSD dejó de responder al escribir (sesión 1011, 27 filas) y la placa se reinició sola. En esa sesión el DS3231 había perdido la hora (OSF) y las filas llevan `HORA_NO_SINC`. |
+| `02_m5_campo_y_gemelo_estructura2.txt` | Verificador de las sesiones 1011–1014 (1909 filas, 0 errores) y salida del gemelo de `estructura2` con la sesión 1014: fusión, humectación, suelo fijo y espesores; resumen de la sesión (fix a los 39 s, salto de 2 s de la hora GPS en la fila 105). |
+| `03_estructura2_mapa_sesion_1014.png` | Mapa web del gemelo del tanque elevado: lecturas de temperatura de la sesión 1014 y puntos de espesor sintéticos sobre el satélite. |
+| `04_estructura2_visor3d_gemelo.png` | Visor 3D del gemelo del tanque elevado: malla texturizada de ODM, lecturas a 1.2 m del suelo y espesores sintéticos. |
+| `sesiones_esp32/` | CSV y JSON de las sesiones 1011 (microSD trabada), 1012 (reloj sin hora), 1013 (bajo techo, 26 min sin fix) y 1014 (campo), y `estado.json` (`ultima_sesion = 1014`). |

@@ -1,0 +1,41 @@
+# Gemelo de estructura2 (tanque elevado del ITSUR) con la caja negra ESP32-C3.
+# Uso: python -m gemelo.<módulo> --config config_estructura2.yaml. Rutas relativas a este archivo.
+proyecto: estructura2           # tanque elevado del ITSUR
+odm_proyecto: estructura2       # 20/21 fotos alineadas, malla de 783 mil caras
+carpeta_fotos: datos/fotos
+carpeta_odm: datos/odm          # salida de ODM: datos/odm/<proyecto>/odm_dem/dsm.tif, etc.
+carpeta_cajanegra: datos/cajanegra
+carpeta_salidas: salidas/estructura2
+sesiones: [sesion_1014]         # sesiones de la caja negra de este proyecto (vacío = todas)
+                                # sesion_1014: caja con ESP32-C3 alrededor del tanque, 2026-12-02
+crs_defecto: EPSG:32614         # UTM 14N (Uriangato); se usa el CRS del ráster de ODM si existe
+hdop_max: 5.0
+suelo_m: 1870.9                 # tanque elevado: la caja pasa por debajo y la nube no tiene suelo; se usa la
+                                # altitud del despegue del dron (XMP: AbsoluteAltitude − RelativeAltitude)
+volumen_lod1: false             # el volumen LOD1 es para edificios; el tanque está sobre columnas
+humectacion:
+  hr_min_pct: 80.0              # ISO 9223: húmedo si HR > 80 %
+  temp_min_c: 0.0               # ... y T > 0 °C
+  tam_zona_m: 5.0               # lado de la celda (zona) en metros
+  max_dt_s: 5.0                 # una lectura no representa más de esto (huecos y cortes)
+espesores:                      # campañas SINTÉTICAS (todavía no hay medidor de espesores)
+  n_puntos: 30                  # puntos sobre la estructura (de la nube de ODM)
+  semilla: 42                   # misma semilla = mismos resultados
+  altura_min_m: 14.0            # solo el tanque (de 14.7 a 17.8 m sobre el suelo)
+  altura_max_m: 19.0
+  t_inicial_mm: 6.0             # espesor nominal de la placa
+  anios_previos: 10.0           # años de servicio antes de la campaña 1
+  dt_anios: 2.0                 # separación entre campañas
+  t_req_mm: 3.0                 # espesor mínimo requerido
+  vc_min_mm_anio: 0.05          # VC real de cada punto: uniforme en [vc_min, vc_max]
+  vc_max_mm_anio: 0.20
+  ruido_mm: 0.05                # ruido del instrumento: ±0.05 mm (uniforme)
+  niveles_ruido_mm: [0.0, 0.01, 0.05, 0.10]
+  repeticiones: 200             # repeticiones del Monte Carlo por nivel de ruido
+mapa:
+  mostrar_ortomosaico: false    # fotos casi horizontales: el ortomosaico solo cubre el tanque; capa opcional
+visor3d:
+  max_puntos: 250000            # puntos de la nube en el HTML
+  margen_m: 8.0                 # recorte en planta: recorrido de la caja negra + este margen
+  bajo_suelo_m: 1.5             # recorte en altura: de suelo − 1.5 m ...
+  sobre_suelo_m: 20.0           # ... a suelo + 20 m (el tanque llega a ~17.8 m)

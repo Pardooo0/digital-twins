@@ -25,6 +25,11 @@ def test_suelo_del_recorrido_falla_sin_puntos_cerca():
         nube.suelo_del_recorrido(sitio(), CAMINO + 1000)
 
 
+def test_suelo_proyecto_usa_el_fijo_de_config_o_lo_mide():
+    assert nube.suelo_proyecto({"suelo_m": 1870.9}, sitio(), CAMINO + 1000) == 1870.9  # sin medir la nube
+    assert nube.suelo_proyecto({"suelo_m": None}, sitio(), CAMINO) == pytest.approx(1900.0, abs=0.15)
+
+
 def modelo_minimo(carpeta):
     """OBJ de 2 triángulos con una textura mitad roja (izquierda) y mitad azul (derecha)."""
     from PIL import Image

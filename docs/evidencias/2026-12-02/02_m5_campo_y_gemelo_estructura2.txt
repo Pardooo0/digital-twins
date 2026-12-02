@@ -1,0 +1,66 @@
+# M5 — Prueba de campo de la caja con ESP32-C3 y gemelo de estructura2 (tanque elevado del ITSUR), 2026-12-02
+# Sesión 1014: caja en mano alrededor y por debajo del tanque, 23:06:52–23:12:02 UTC (17:06–17:12 h local)
+
+## Verificador (caja-negra/tests/verificar_sesion.py) sobre las sesiones 1011–1014
+sesion_1011.csv: 27 filas válidas, OK, 0 avisos
+sesion_1012.csv: 15 filas válidas, OK, 0 avisos
+sesion_1013.csv: 1557 filas válidas, OK, 1 avisos
+  aviso  sesion_1013.json: sesión sin cerrar (apagado sin aviso o sigue grabando)
+sesion_1014.csv: 310 filas válidas, OK, 1 avisos
+  aviso  sesion_1014.json: sesión sin cerrar (apagado sin aviso o sigue grabando)
+
+Total: 4 sesiones, 1909 filas, 0 errores
+
+## Gemelo: python -m gemelo.<módulo> --config config_estructura2.yaml
+
+### gemelo.fusion
+Sesiones: 1   lecturas: 310
+Válidas para ambiente (T, HR): 310
+Válidas para posición (fix, HDOP <= 5.0): 178   con altura del DSM: 12
+Filas con hora corregida: 0
+Motivos de descarte (una fila puede tener varios):
+  sin_fix: 126
+  hdop_alto: 6
+CRS: EPSG:32614
+Escrito: gemelo\salidas\estructura2\lecturas_fusionadas.csv
+
+### gemelo.humectacion
+Criterio: HR > 80.0 % y T > 0.0 °C (ISO 9223). Indicador de la sesión, no clasificación anual.
+
+     sesion  lecturas  tiempo_s  fraccion_humeda  temp_media_c  hr_media_pct  hr_max_pct
+sesion_1014       310     310.0              0.0         26.08         41.48        43.9
+
+Total: 0.09 h medidas, 0.0% del tiempo húmedo
+Zonas: 10 (9 con posición)
+Escrito: gemelo\salidas\estructura2\humectacion_por_sesion.csv, gemelo\salidas\estructura2\humectacion_por_zona.csv
+
+### gemelo.nube
+Puntos en la nube: 766,247   suelo (fijo, de config): 1870.90 m
+Volumen LOD1 desactivado (volumen_lod1: false): no se escribe volumen_lod1.json
+
+### gemelo.espesores
+30 puntos sobre la estructura (dentro del recorrido de la caja negra; suelo a 1870.9 m)
+Campañas separadas 2.0 años; espesor mínimo requerido 3.0 mm; ruido del instrumento ±0.05 mm
+VC: error medio 0.0170 mm/año (14.0%), máx 0.0383 mm/año
+VR: error medio 2.58 años (16.9%), máx 12.39 años; VR no estimable en 0 puntos
+
+Error según el ruido del instrumento (Monte Carlo):
+ ruido_mm  vc_error_medio_abs  vc_error_relativo_medio  vr_error_medio_abs  vr_error_relativo_medio  vr_no_estimable
+     0.00              0.0000                   0.0000              0.0000                   0.0000                0
+     0.01              0.0034                   0.0311              0.6684                   0.0341                0
+     0.05              0.0169                   0.1556              4.0243                   0.1925                0
+     0.10              0.0338                   0.3113             19.2811                   0.7478               75
+
+Escrito: gemelo\salidas\estructura2\espesores_por_punto.csv, gemelo\salidas\estructura2\espesores_ruido.csv
+
+### Resumen calculado de lecturas_fusionadas.csv (sesión 1014)
+- 310 filas en 308.8 s; intervalo entre filas 0.74–1.25 s; primer fix a los 39 s de encender (fila 39).
+- fuente_hora: 117 filas rtc (antes del fix) y 193 gps; al pasar de rtc a gps la hora avanzó ~1.8 s de más
+  en un segundo de reloj monotónico (el DS3231, ajustado con la hora de la PC, iba ~2 s atrasado respecto al GPS).
+- 178 filas con posición válida (fix y HDOP <= 5): HDOP mediana 1.3, 8 satélites (mediana); fix 1 = 151, fix 2 (SBAS) = 27.
+- Distancia de las lecturas al centro del modelo de ODM (coords.txt, E 275459 N 2228401): mediana 2.5 m, p95 6.5 m, máx 11.1 m.
+- Temperatura 24.8–27.0 °C (media 26.1); HR 39.7–43.9 % (media 41.5); 0 % del tiempo húmedo.
+- Suelo fijo 1870.9 m (despegue del dron: AbsoluteAltitude − RelativeAltitude del XMP de las 21 fotos); la nube
+  de ODM no tiene puntos por debajo de 6 m junto al recorrido (falta el suelo), por eso no se mide el suelo en la nube.
+- Volumen LOD1 desactivado (es para edificios; el tanque está sobre columnas).
+- Espesores sintéticos: 30 puntos sobre el tanque, de 14.1 a 17.6 m sobre el suelo.

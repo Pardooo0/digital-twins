@@ -16,6 +16,8 @@ DEFECTOS = {
     "sesiones": [],  # sesiones de la caja negra que pertenecen al proyecto; vacío = todas
     "crs_defecto": "EPSG:32614",
     "hdop_max": 5.0,
+    "suelo_m": None,       # altitud fija del suelo (m); None = medirla en la nube junto al camino de la caja
+    "volumen_lod1": True,  # volumen simplificado de un edificio (no aplica a estructuras elevadas, p. ej. tanques)
     "humectacion": {"hr_min_pct": 80.0, "temp_min_c": 0.0, "tam_zona_m": 5.0, "max_dt_s": 5.0},
     "espesores": {"n_puntos": 30, "semilla": 42, "altura_min_m": 1.0, "altura_max_m": 15.0, "t_inicial_mm": 6.0,
                   "anios_previos": 10.0, "dt_anios": 2.0, "t_req_mm": 3.0, "vc_min_mm_anio": 0.05,
